@@ -1,3 +1,17 @@
+[Compare changes](https://github.com/stacksjs/ts-broadcasting/compare/v0.0.14...v0.0.15)
+
+## ✨ Features
+
+- **server**: add optional binary payload scan hook ([6c58a0e](https://github.com/stacksjs/ts-broadcasting/commit/6c58a0e)) _(by Chris)_ ([#159](https://github.com/stacksjs/ts-broadcasting/issues/159))
+
+## 💚 Continuous Integration
+
+- name the Pantry publish token PANTRY_TOKEN ([6ef0d9a](https://github.com/stacksjs/ts-broadcasting/commit/6ef0d9a)) _(by Chris)_
+
+## Contributors
+
+- _Chris_
+
 [Compare changes](https://github.com/stacksjs/ts-broadcasting/compare/v0.0.13...v0.0.14)
 
 ## ✨ Features

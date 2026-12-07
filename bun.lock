@@ -14,7 +14,7 @@
     },
     "packages/ts-broadcasting": {
       "name": "ts-broadcasting",
-      "version": "0.0.14",
+      "version": "0.0.15",
       "bin": {
         "broadcast": "./dist/bin/cli.js",
       },
