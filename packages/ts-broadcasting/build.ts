@@ -8,7 +8,7 @@ export async function buildBroadcasting(): Promise<void> {
   const cwd = import.meta.dir
   await rm(join(cwd, 'dist'), { recursive: true, force: true })
   const result = await Bun.build({
-    entrypoints: [join(cwd, 'src/index.ts'), join(cwd, 'bin/cli.ts')],
+    entrypoints: [join(cwd, 'src/index.ts'), join(cwd, 'src/zav.ts'), join(cwd, 'bin/cli.ts')],
     root: cwd,
     outdir: join(cwd, 'dist'),
     splitting: true,

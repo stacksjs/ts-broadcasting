@@ -56,6 +56,7 @@ export { BroadcastJob, BroadcastQueueManager, DelayedBroadcastJob, RecurringBroa
 // Additional features
 export * from './redis-adapter'
 export { RedisAdapter } from './redis-adapter'
+export * from './scanner'
 export * from './server'
 
 // Re-export commonly used classes

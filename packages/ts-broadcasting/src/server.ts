@@ -11,7 +11,6 @@
  */
 
 import type { Server as BunServer, ServerWebSocket } from 'bun'
-import type { Buffer } from 'node:buffer'
 import type { AckConfig } from './acknowledgments'
 import type { BatchConfig } from './batch-operations'
 import type { EncryptionConfig } from './encryption'
@@ -20,6 +19,7 @@ import type { AuthConfig, RateLimitConfig, SecurityConfig } from './middleware'
 import type { PersistenceConfig } from './persistence'
 import type { HeartbeatConfig } from './presence-heartbeat'
 import type { RedisConfig } from './redis-adapter'
+import type { MessageScanHook, ScanConfig } from './scanner'
 import type {
   BroadcastConfig,
   ClientEventMessage,
@@ -31,6 +31,7 @@ import type {
   WebSocketData,
 } from './types'
 import type { WebhookConfig } from './webhooks'
+import { Buffer } from 'node:buffer'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
 import { AcknowledgmentManager } from './acknowledgments'
@@ -171,6 +172,12 @@ export interface ServerConfig extends BroadcastConfig {
   endpoints?: EndpointsConfig
   rateLimit?: RateLimitConfig
   security?: SecurityConfig
+  /**
+   * Optional payload scan hook for binary frames (and optionally text frames
+   * at or above `textMinBytes`). Runs after rate limiting and before JSON
+   * parsing. Off by default.
+   */
+  scan?: MessageScanHook | ScanConfig
   debug?: boolean
   // New advanced features
   encryption?: EncryptionConfig
@@ -208,6 +215,10 @@ export class BroadcastServer {
   private connections: Map<string, ServerWebSocket<WebSocketData>> = new Map()
   private config: ServerConfig
   private broadcastHooks: Set<BroadcastHook> = new Set()
+  private scanHook?: MessageScanHook
+  private scanTextMinBytes?: number
+  private scanCloseOnReject: boolean = false
+  private scanCloseCode: number = 1008
 
   // Core features
   public channels: ChannelManager
@@ -239,6 +250,17 @@ export class BroadcastServer {
     this.config = config
     if (config.beforeBroadcast) {
       this.broadcastHooks.add(config.beforeBroadcast)
+    }
+    if (config.scan) {
+      if (typeof config.scan === 'function') {
+        this.scanHook = config.scan
+      }
+      else {
+        this.scanHook = config.scan.hook
+        this.scanTextMinBytes = config.scan.textMinBytes
+        this.scanCloseOnReject = config.scan.closeOnReject ?? false
+        this.scanCloseCode = config.scan.closeCode ?? 1008
+      }
     }
     this.channels = new ChannelManager()
     this.broadcaster = new Broadcaster(this, config)
@@ -715,6 +737,55 @@ export class BroadcastServer {
         },
       })
       return
+    }
+
+    // Optional payload scan hook: runs after rate limiting and before JSON parsing.
+    // Fast-path: when unset (default), a single property check skips everything.
+    if (this.scanHook) {
+      const isBinary = typeof message !== 'string'
+      const shouldScan = isBinary
+        || (this.scanTextMinBytes !== undefined && Buffer.byteLength(message, 'utf8') >= this.scanTextMinBytes)
+      if (shouldScan) {
+        const payload = isBinary ? message : Buffer.from(message, 'utf8')
+        const rawVerdict = await this.scanHook(payload, {
+          socketId: ws.data.socketId,
+          isBinary,
+          byteLength: payload.byteLength,
+        })
+        const allowed = typeof rawVerdict === 'boolean' ? rawVerdict : rawVerdict.allow
+        if (!allowed) {
+          const rejected = typeof rawVerdict === 'object' && rawVerdict !== null && !rawVerdict.allow
+            ? rawVerdict
+            : undefined
+          const signature = rejected?.signature
+          const reason = rejected?.reason
+            ?? (signature ? `Malware detected: ${signature}` : 'Payload rejected by scanner')
+
+          this.monitoring?.incrementMetric('scan_rejections_total')
+          this.monitoring?.emit({
+            type: 'error',
+            timestamp: Date.now(),
+            socketId: ws.data.socketId,
+            data: {
+              type: 'PayloadRejected',
+              reason,
+              ...(signature ? { signature } : {}),
+            },
+          })
+          this.send(ws, {
+            event: 'error',
+            data: {
+              type: 'PayloadRejected',
+              error: reason,
+              ...(signature ? { signature } : {}),
+            },
+          })
+          if (this.scanCloseOnReject) {
+            ws.close(this.scanCloseCode, reason)
+          }
+          return
+        }
+      }
     }
 
     // Check message size

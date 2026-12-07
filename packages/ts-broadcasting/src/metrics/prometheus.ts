@@ -276,6 +276,13 @@ export class PrometheusExporter {
       'counter',
     )
 
+    formatMetric(
+      'broadcasting_scan_rejections_total',
+      this.server.monitoring?.getMetric('scan_rejections_total') || 0,
+      'Total payloads rejected by the message scan hook',
+      'counter',
+    )
+
     // System metrics
     formatMetric(
       'broadcasting_uptime_seconds',
