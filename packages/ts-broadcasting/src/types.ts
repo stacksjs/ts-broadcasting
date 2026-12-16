@@ -104,9 +104,14 @@ export interface PresenceMember {
   info: Record<string, unknown>
 }
 
+export type ExtractChannelParams<P extends string> =
+  P extends `${string}{${infer Param}}${infer Rest}`
+    ? { [K in Param]: string } & ExtractChannelParams<Rest>
+    : Record<string, string>
+
 // Authorization
-export interface ChannelAuthorizationCallback {
-  (socket: ServerWebSocket<WebSocketData>, params?: Record<string, string>): boolean | PresenceMember | Promise<boolean | PresenceMember>
+export interface ChannelAuthorizationCallback<TParams extends Record<string, string> = Record<string, string>> {
+  (socket: ServerWebSocket<WebSocketData>, params?: TParams): boolean | PresenceMember | Promise<boolean | PresenceMember>
 }
 
 export interface ChannelAuthorizationClass {

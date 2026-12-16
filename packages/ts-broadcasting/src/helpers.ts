@@ -6,6 +6,7 @@
 
 import type { Broadcaster } from './broadcaster'
 import type { BroadcastServer } from './server'
+import type { PresenceMember } from './types'
 
 export class BroadcastHelpers {
   private server: BroadcastServer
@@ -137,7 +138,7 @@ export class BroadcastHelpers {
   /**
    * Get all online users in a presence channel
    */
-  getOnlineUsers(channelName: string): any[] {
+  getOnlineUsers(channelName: string): PresenceMember[] {
     const channel = channelName.startsWith('presence-') ? channelName : `presence-${channelName}`
     const members = this.server.channels.getPresenceMembers(channel)
 

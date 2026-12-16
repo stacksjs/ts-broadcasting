@@ -45,19 +45,19 @@ export interface BroadcastClientConfig {
   }
 }
 
-export type EventCallback<T = any> = (_data: T) => void
+export type EventCallback<T = unknown> = (_data: T) => void
 
 export interface ChannelCallbacks {
-  subscription_succeeded?: (_data: any) => void
-  subscription_error?: (error: any) => void
-  [event: string]: EventCallback | undefined
+  subscription_succeeded?: (_data: unknown) => void
+  subscription_error?: (error: unknown) => void
+  [event: string]: EventCallback<any> | undefined
 }
 
-export interface PresenceChannelCallbacks extends ChannelCallbacks {
-  here?: (members: any[]) => void
-  joining?: (member: any) => void
-  leaving?: (member: any) => void
-  error?: (error: any) => void
+export interface PresenceChannelCallbacks<TMember = { id: string | number, info?: Record<string, unknown> }> extends ChannelCallbacks {
+  here?: (members: TMember[]) => void
+  joining?: (member: TMember) => void
+  leaving?: (member: TMember) => void
+  error?: (error: unknown) => void
 }
 
 export interface PendingAcknowledgment {
@@ -89,7 +89,7 @@ export class Connector {
     }
   }
 
-  emit(event: string, data?: any): void {
+  emit<T = unknown>(event: string, data?: T): void {
     const callbacks = this.eventCallbacks.get(event)
     if (callbacks) {
       for (const callback of callbacks) {

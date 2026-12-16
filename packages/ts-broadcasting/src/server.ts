@@ -18,6 +18,7 @@ import type { LoadConfig } from './load-management'
 import type { AuthConfig, RateLimitConfig, SecurityConfig } from './middleware'
 import type { PersistenceConfig } from './persistence'
 import type { HeartbeatConfig } from './presence-heartbeat'
+import type { BroadcastQueueManager } from './queue-manager'
 import type { RedisConfig } from './redis-adapter'
 import type { MessageScanHook, ScanConfig } from './scanner'
 import type {
@@ -244,7 +245,7 @@ export class BroadcastServer {
   public batchOps?: BatchOperationsManager
   public lifecycle?: ChannelLifecycleManager
   public loadManager?: LoadManager
-  public queueManager?: any // Will be typed as BroadcastQueueManager
+  public queueManager?: BroadcastQueueManager
 
   constructor(config: ServerConfig) {
     this.config = config
@@ -1277,7 +1278,16 @@ export class BroadcastServer {
   /**
    * Get server statistics
    */
-  async getStats(): Promise<Record<string, any>> {
+  async getStats(): Promise<{
+    connections: number
+    channels: number
+    uptime: number
+    metrics: Record<string, unknown>
+    totalConnections?: number
+    totalChannels?: number
+    redisHealthy?: boolean
+    serverId?: string
+  }> {
     const baseStats = {
       connections: this.getConnectionCount(),
       channels: this.channels.getChannelCount(),

@@ -5,6 +5,7 @@
  * Uses Bun's native Redis client for optimal performance
  */
 
+import type { PresenceMember } from './types'
 import { RedisClient } from 'bun'
 import process from 'node:process'
 
@@ -191,11 +192,11 @@ export class RedisAdapter {
   /**
    * Get all presence members for a channel
    */
-  async getPresenceMembers(channel: string): Promise<Map<string, any>> {
+  async getPresenceMembers(channel: string): Promise<Map<string, PresenceMember>> {
     const key = `${this.config.keyPrefix}presence:${channel}`
     const data = await this.publisher.send('HGETALL', [key]) as string[]
 
-    const members = new Map<string, any>()
+    const members = new Map<string, PresenceMember>()
 
     // HGETALL returns array of [key, value, key, value, ...]
     for (let i = 0; i < data.length; i += 2) {
@@ -257,7 +258,7 @@ export class RedisAdapter {
   /**
    * Get connection information
    */
-  async getConnection(socketId: string): Promise<any | null> {
+  async getConnection<T = Record<string, unknown>>(socketId: string): Promise<T | null> {
     const key = `${this.config.keyPrefix}connections:${socketId}`
     const data = await this.publisher.get(key)
 
